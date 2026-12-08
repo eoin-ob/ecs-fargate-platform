@@ -1,0 +1,11 @@
+# Terraform: local cache, state, plans, local variables
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+tfplan
+crash.log
+*.tfvars
+!*.tfvars.example
+
+# Hand-built files that contain the account ID
+manual/*.json

@@ -1,0 +1,1 @@
+# In this file we define the providers we will use, versions for each provider are set in versions.tf

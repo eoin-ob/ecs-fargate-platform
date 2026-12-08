@@ -1,0 +1,78 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+    inputs:
+      broken:
+        description: "Ship a build whose /health returns 500 (tests the circuit breaker)"
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write # lets the job request an OIDC token from GitHub
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false # never cancel a deploy halfway through
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      TASK_FAMILY: ${{ vars.TASK_FAMILY }}
+      BROKEN: ${{ inputs.broken && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, no keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+        run: |
+          TAG="${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}"
+          if [ "$BROKEN" = "true" ]; then TAG="${TAG}-broken"; fi
+          IMAGE="$REGISTRY/$REPOSITORY:$TAG"
+          docker build --platform linux/amd64 \
+            --build-arg VERSION="$TAG" --build-arg BROKEN="$BROKEN" \
+            -t "$IMAGE" app
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch current task definition
+        run: |
+          aws ecs describe-task-definition --task-definition "$TASK_FAMILY" \
+            --query taskDefinition > task-definition.json
+
+      - name: Swap in the new image
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: app
+          image: ${{ steps.image.outputs.image }}
+
+      - name: Deploy and wait for stability
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true # the job goes red if the circuit breaker rolls back
+          wait-for-minutes: 15
