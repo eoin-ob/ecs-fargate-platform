@@ -5,7 +5,7 @@ resource "aws_sns_topic" "alerts" {
 resource "aws_sns_topic_subscription" "email" {
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "email"
-  endpoint  = "eoin10600@gmail.com"
+  endpoint  = var.alarm_email
 }
 
 # The app is returning errors
