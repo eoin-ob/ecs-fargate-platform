@@ -52,7 +52,9 @@ flowchart LR
 - **Clear ownership between Terraform and CI:** Terraform owns the infrastructure; CI owns which version is running (`ignore_changes = [task_definition, desired_count]`)
 - **Container hardening:** multi-stage build, distroless non-root image with no shell, read-only root filesystem, graceful SIGTERM shutdown
 - **Checks in CI:** `go vet`, Docker build, `terraform fmt`/`validate`, and a Checkov scan on every push and PR
- 
+
+![Keyless OIDC deploy that waits for the service to become healthy](docs/pipeline-green.png)
+
 ---
  
 ## Repository layout
@@ -104,10 +106,7 @@ What happened, using real timestamps from the run:
  
 **Users only ever got the previous version.** Revision `:9` kept serving throughout; the broken revision never passed a health check, so the ALB never routed traffic to it. Recovery took about 4 minutes with nobody involved, and the pipeline reported the failure correctly.
  
-<!-- Screenshots: add to docs/ and uncomment
-![Deployments table during rollback](docs/rollback-table.png)
-![Red pipeline run](docs/pipeline-red.png)
--->
+![Pipeline goes red when the circuit breaker rolls back](docs/pipeline-red.png)
  
 ---
  
