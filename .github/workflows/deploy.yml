@@ -46,7 +46,7 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
           REPOSITORY: ${{ vars.ECR_REPOSITORY }}
         run: |
-          TAG="${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}"
+          TAG="${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           if [ "$BROKEN" = "true" ]; then TAG="${TAG}-broken"; fi
           IMAGE="$REGISTRY/$REPOSITORY:$TAG"
           docker build --platform linux/amd64 \
