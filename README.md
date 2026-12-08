@@ -224,7 +224,7 @@ About **$0.05–0.10 an hour** while it's running: the ALB, two small Fargate ta
 | One environment | Scope | Separate dev and prod accounts, GitHub Environments with required reviewers (and a matching OIDC `sub`) |
 | Rolling deploy | Simple, and shows the circuit breaker | Blue/green for instant cut-back; canary analysis on real metrics |
 | Container Insights off | Billed per metric | On, plus distributed tracing (ADOT / X-Ray) |
-| Checkov set to `soft_fail` | Several findings are the deliberate trade-offs above | Fail the build, with documented suppressions for accepted risks |
+| Checkov blocks the build | Every accepted risk is an inline `#checkov:skip` with a reason, next to the code it applies to | Same approach, with skips reviewed in PRs |
  
 ---
  

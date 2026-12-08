@@ -1,12 +1,9 @@
-data "aws_availability_zones" "available" {
-  state = "available"
-}
-
 locals {
-  azs = slice(data.aws_availability_zones.available.names, 0, 2) # first 2 AZs: an ALB needs at least 2
+  azs = ["eu-west-1a", "eu-west-1b"] # pinned: the subnet layout won't change when AWS adds an AZ
 }
 
 resource "aws_vpc" "main" {
+  #checkov:skip=CKV2_AWS_11:Flow logs deferred to the landing zone project; see README trade-offs
   cidr_block           = "10.20.0.0/16"
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -57,6 +54,8 @@ resource "aws_security_group" "tasks" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  #checkov:skip=CKV_AWS_260:Public ALB is meant to accept HTTP from the internet
+  description       = "HTTP from the internet to the ALB"
   security_group_id = aws_security_group.alb.id
   cidr_ipv4         = "0.0.0.0/0" # or "<your-ip>/32" to keep it private like before
   from_port         = 80
@@ -65,6 +64,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_http" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_tasks" {
+  description                  = "ALB to tasks on the app port"
   security_group_id            = aws_security_group.alb.id
   referenced_security_group_id = aws_security_group.tasks.id # = --source-group
   from_port                    = 8080
@@ -73,6 +73,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_tasks" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "tasks_from_alb" {
+  description                  = "Tasks accept traffic from the ALB only"
   security_group_id            = aws_security_group.tasks.id
   referenced_security_group_id = aws_security_group.alb.id
   from_port                    = 8080
@@ -81,9 +82,15 @@ resource "aws_vpc_security_group_ingress_rule" "tasks_from_alb" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "tasks_https" {
+  description       = "Tasks to ECR and CloudWatch over HTTPS"
   security_group_id = aws_security_group.tasks.id
   cidr_ipv4         = "0.0.0.0/0" # pull images from ECR, send logs to CloudWatch
   from_port         = 443
   to_port           = 443
   ip_protocol       = "tcp"
+}
+
+# Take over the VPC's default SG and strip all its rules, so nothing can accidentally use it
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.main.id
 }

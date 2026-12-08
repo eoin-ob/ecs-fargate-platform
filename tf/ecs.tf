@@ -1,4 +1,5 @@
 resource "aws_ecs_cluster" "main" {
+  #checkov:skip=CKV_AWS_65:Container Insights is billed per metric; off for the demo
   name = "ecs-demo"
 
   setting {
@@ -40,6 +41,7 @@ resource "aws_ecs_task_definition" "app" {
 }
 
 resource "aws_ecs_service" "app" {
+  #checkov:skip=CKV_AWS_333:Public subnets with no NAT gateway, so tasks need a public IP to reach ECR; SG only allows the ALB
   name            = "ecs-demo-svc"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.app.arn

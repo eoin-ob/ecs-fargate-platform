@@ -42,4 +42,3 @@ jobs:
         with:
           directory: .
           framework: terraform,dockerfile
-          soft_fail: true # report findings without blocking: some are deliberate demo trade-offs

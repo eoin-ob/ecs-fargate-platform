@@ -1,4 +1,5 @@
 resource "aws_sns_topic" "alerts" {
+  #checkov:skip=CKV_AWS_26:CloudWatch alarms can't publish to a topic using the AWS-managed SNS key; a customer-managed key with a CloudWatch policy is out of scope
   name = "ecs-demo-alerts"
 }
 

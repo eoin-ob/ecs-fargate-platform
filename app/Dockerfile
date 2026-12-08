@@ -1,4 +1,5 @@
 # Build natively on the build machine, cross-compile for the target (fast on Apple silicon too).
+#checkov:skip=CKV_DOCKER_2:ECS ignores Dockerfile HEALTHCHECK and uses the ALB /health check; distroless has no shell to run one
 FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS build
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64
