@@ -9,8 +9,8 @@ variable "image_tag" {
   default     = "v1"
 }
 
-variable "github_repo" {
-  description = "owner/name of the repo allowed to deploy"
+variable "github_oidc_subject_prefix" {
+  description = "GitHub OIDC sub prefix, including immutable owner and repo IDs (from: gh api repos/OWNER/REPO/actions/oidc/customization/sub)"
   type        = string
-  default     = "eoin-ob/ecs-fargate-platform"
+  default     = "repo:eoin-ob@94579194/ecs-fargate-platform@1488406215"
 }
