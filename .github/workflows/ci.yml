@@ -41,4 +41,4 @@ jobs:
       - uses: bridgecrewio/checkov-action@v12
         with:
           directory: .
-          framework: terraform,dockerfile
+          framework: terraform,dockerfile,github_actions

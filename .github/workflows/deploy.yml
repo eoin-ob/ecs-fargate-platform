@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths: ["app/**", ".github/workflows/deploy.yml"]
+  # checkov:skip=CKV_GHA_7:'broken' input exists on purpose for the circuit-breaker demo
   workflow_dispatch:
     inputs:
       broken:
