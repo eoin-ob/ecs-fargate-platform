@@ -14,3 +14,8 @@ variable "github_oidc_subject_prefix" {
   type        = string
   default     = "repo:eoin-ob@94579194/ecs-fargate-platform@1488406215"
 }
+
+variable "alarm_email" {
+  description = "Where CloudWatch alarm notifications go"
+  type        = string
+}
